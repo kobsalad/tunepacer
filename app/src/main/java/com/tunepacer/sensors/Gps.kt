@@ -45,9 +45,8 @@ object Gps {
                     if (paceOverrideEnabled) {
                         val elapsedSeconds = (locationTimeNs - previousPaceUpdateTimeNs)
                             .coerceAtLeast(0L) / 1_000_000_000f
-                        _distance.value += paceToMetersPerSecond(
-                            DeveloperMode.paceOverrideSecondsPerMile.value
-                        ) * elapsedSeconds
+                        _distance.value +=
+                            (1609.344f / DeveloperMode.paceOverrideSecondsPerMile.value) * elapsedSeconds
                         if (!location.hasAccuracy() || location.accuracy <= 30f) {
                             previousLocation = location
                         }
@@ -76,7 +75,7 @@ object Gps {
     fun startRun(context: Context) {
         _speed.value = 0f
         if (DeveloperMode.paceOverrideEnabled.value) {
-            _speed.value = paceToMetersPerSecond(DeveloperMode.paceOverrideSecondsPerMile.value)
+            _speed.value = 1609.344f / DeveloperMode.paceOverrideSecondsPerMile.value
         }
         _distance.value = 0f
         previousLocation = null
@@ -104,8 +103,7 @@ object Gps {
     }
 
     fun setPaceOverride(secondsPerMile: Int) {
-        _speed.value = paceToMetersPerSecond(secondsPerMile)
+        _speed.value = 1609.344f / secondsPerMile
     }
 
-    private fun paceToMetersPerSecond(secondsPerMile: Int) = 1609.344f / secondsPerMile
 }
