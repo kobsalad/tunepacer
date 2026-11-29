@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.location.Location
 import android.os.Looper
+import android.os.SystemClock
 import androidx.core.content.ContextCompat
 import com.google.android.gms.location.FusedLocationProviderClient
 import com.google.android.gms.location.LocationCallback
@@ -12,6 +13,7 @@ import com.google.android.gms.location.LocationRequest
 import com.google.android.gms.location.LocationResult
 import com.google.android.gms.location.LocationServices
 import com.google.android.gms.location.Priority
+import com.tunepacer.run.DeveloperMode
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
@@ -23,6 +25,7 @@ object Gps {
     val distance = _distance.asStateFlow() // [m]
 
     private var previousLocation: Location? = null
+    private var previousPaceUpdateTimeNs = 0L
 
     private lateinit var fusedLocationClient: FusedLocationProviderClient
     private lateinit var locationRequest: LocationRequest
@@ -37,17 +40,32 @@ object Gps {
         locationCallback = object : LocationCallback() {
             override fun onLocationResult(result: LocationResult) {
                 result.locations.forEach { location ->
-                    // Filter out low-accuracy GPS jitter
-                    if (location.hasAccuracy() && location.accuracy > 30f) return@forEach
-
-                    previousLocation?.let {
-                        _distance.value += it.distanceTo(location)
+                    val paceOverrideEnabled = DeveloperMode.paceOverrideEnabled.value
+                    val locationTimeNs = location.elapsedRealtimeNanos
+                    if (paceOverrideEnabled) {
+                        val elapsedSeconds = (locationTimeNs - previousPaceUpdateTimeNs)
+                            .coerceAtLeast(0L) / 1_000_000_000f
+                        _distance.value +=
+                            (1609.344f / DeveloperMode.paceOverrideSecondsPerMile.value) * elapsedSeconds
+                        if (!location.hasAccuracy() || location.accuracy <= 30f) {
+                            previousLocation = location
+                        }
                     }
+                    previousPaceUpdateTimeNs = maxOf(previousPaceUpdateTimeNs, locationTimeNs)
 
-                    previousLocation = location
+                    if (!paceOverrideEnabled) {
+                        // Filter out low-accuracy GPS jitter
+                        if (location.hasAccuracy() && location.accuracy > 30f) return@forEach
 
-                    // If pace >= 60 min/mi, set speed to 0
-                    _speed.value = if (location.hasSpeed() && location.speed > 0.44704f) location.speed else 0f
+                        previousLocation?.let {
+                            _distance.value += it.distanceTo(location)
+                        }
+
+                        previousLocation = location
+
+                        // If pace >= 60 min/mi, set speed to 0
+                        _speed.value = if (location.hasSpeed() && location.speed > 0.44704f) location.speed else 0f
+                    }
                 }
             }
         }
@@ -56,8 +74,12 @@ object Gps {
     // Start updating speed, distance, and time
     fun startRun(context: Context) {
         _speed.value = 0f
+        if (DeveloperMode.paceOverrideEnabled.value) {
+            _speed.value = 1609.344f / DeveloperMode.paceOverrideSecondsPerMile.value
+        }
         _distance.value = 0f
         previousLocation = null
+        previousPaceUpdateTimeNs = SystemClock.elapsedRealtimeNanos()
 
         if (
             ContextCompat.checkSelfPermission(
@@ -79,4 +101,9 @@ object Gps {
         fusedLocationClient.removeLocationUpdates(locationCallback)
         _speed.value = 0f
     }
+
+    fun setPaceOverride(secondsPerMile: Int) {
+        _speed.value = 1609.344f / secondsPerMile
+    }
+
 }

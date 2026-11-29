@@ -9,6 +9,7 @@ import android.hardware.SensorEventListener
 import android.hardware.SensorManager
 import android.os.SystemClock
 import androidx.core.content.ContextCompat
+import com.tunepacer.run.DeveloperMode
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -40,7 +41,11 @@ object Pedometer : SensorEventListener {
     }
 
     private var isRunning = false
-    private var initialHardwareSteps: Int? = null
+    private var lastHardwareSteps: Int? = null
+    private var hardwareSteps = 0
+    private var simulatedSteps = 0
+    private var simulatedStepRemainder = 0f
+    private var lastStepCountUpdateNs = 0L
     private var lastStepTimestampNs: Long = 0L
     private var timeoutJob: Job? = null
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
@@ -48,7 +53,14 @@ object Pedometer : SensorEventListener {
     fun startRun(context: Context) {
         _steps.value = 0
         _cadence.value = 0
-        initialHardwareSteps = null
+        if (DeveloperMode.cadenceOverrideEnabled.value) {
+            _cadence.value = DeveloperMode.cadenceOverride.value
+        }
+        lastHardwareSteps = null
+        hardwareSteps = 0
+        simulatedSteps = 0
+        simulatedStepRemainder = 0f
+        lastStepCountUpdateNs = SystemClock.elapsedRealtimeNanos()
         lastStepTimestampNs = 0L
         isRunning = true
 
@@ -56,7 +68,16 @@ object Pedometer : SensorEventListener {
         timeoutJob = scope.launch {
             while (isActive) {
                 delay(1000.milliseconds)
-                if (lastStepTimestampNs != 0L && SystemClock.elapsedRealtimeNanos() - lastStepTimestampNs > 3_000_000_000L) {
+                val nowNs = SystemClock.elapsedRealtimeNanos()
+                synchronized(this@Pedometer) {
+                    updateSimulatedSteps(nowNs)
+                }
+
+                if (
+                    !DeveloperMode.cadenceOverrideEnabled.value &&
+                    lastStepTimestampNs != 0L &&
+                    SystemClock.elapsedRealtimeNanos() - lastStepTimestampNs > 3_000_000_000L
+                ) {
                     _cadence.value = 0
                 }
             }
@@ -81,7 +102,31 @@ object Pedometer : SensorEventListener {
         timeoutJob?.cancel()
         timeoutJob = null
         _cadence.value = 0
+        if (DeveloperMode.cadenceOverrideEnabled.value) {
+            _cadence.value = DeveloperMode.cadenceOverride.value
+        }
         sensorManager.unregisterListener(this)
+    }
+
+    fun setCadenceOverride(cadence: Int) {
+        _cadence.value = cadence
+    }
+
+    fun stepsAtCurrentTime(): Int = synchronized(this) {
+        updateSimulatedSteps(SystemClock.elapsedRealtimeNanos())
+        _steps.value
+    }
+
+    private fun updateSimulatedSteps(nowNs: Long) {
+        if (isRunning && DeveloperMode.cadenceOverrideEnabled.value) {
+            val elapsedMinutes = (nowNs - lastStepCountUpdateNs) / 60_000_000_000f
+            simulatedStepRemainder += DeveloperMode.cadenceOverride.value * elapsedMinutes
+            val newSteps = simulatedStepRemainder.toInt()
+            simulatedSteps += newSteps
+            simulatedStepRemainder -= newSteps
+            _steps.value = hardwareSteps + simulatedSteps
+        }
+        lastStepCountUpdateNs = nowNs
     }
 
     override fun onSensorChanged(event: SensorEvent?) {
@@ -90,17 +135,31 @@ object Pedometer : SensorEventListener {
         when (event.sensor.type) {
             Sensor.TYPE_STEP_COUNTER -> {
                 val totalHardwareSteps = event.values[0].toInt()
-                if (initialHardwareSteps == null) {
-                    initialHardwareSteps = totalHardwareSteps
+                synchronized(this) {
+                    val previousHardwareSteps = lastHardwareSteps
+                    if (previousHardwareSteps == null) {
+                        lastHardwareSteps = totalHardwareSteps
+                    } else {
+                        if (!DeveloperMode.cadenceOverrideEnabled.value) {
+                            hardwareSteps += totalHardwareSteps - previousHardwareSteps
+                            _steps.value = hardwareSteps + simulatedSteps
+                        }
+                        lastHardwareSteps = totalHardwareSteps
+                    }
                 }
-                _steps.value = totalHardwareSteps - (initialHardwareSteps ?: totalHardwareSteps)
             }
 
             Sensor.TYPE_STEP_DETECTOR -> {
                 val currentTimestampNs = event.timestamp
+                if (stepCounterSensor == null && !DeveloperMode.cadenceOverrideEnabled.value) {
+                    synchronized(this) {
+                        hardwareSteps++
+                        _steps.value = hardwareSteps + simulatedSteps
+                    }
+                }
                 if (lastStepTimestampNs != 0L) {
                     val deltaSeconds = (currentTimestampNs - lastStepTimestampNs) / 1_000_000_000f
-                    if (deltaSeconds in 0.15f..3.0f) {
+                    if (!DeveloperMode.cadenceOverrideEnabled.value && deltaSeconds in 0.15f..3.0f) {
                         val rawCadence = (60f / deltaSeconds).toInt()
                         // Smoothly transition to the new cadence
                         _cadence.value = if (_cadence.value == 0) rawCadence else (_cadence.value * 0.7f + rawCadence * 0.3f).roundToInt()
