@@ -51,7 +51,6 @@ android {
         targetSdk = 37
         versionCode = 2
         versionName = "0.1.1"
-
     }
 
     signingConfigs {
@@ -73,7 +72,7 @@ android {
                 throw GradleException("Release keystore not found at '${releaseConfig.storeFile?.absolutePath}'. Please place 'release.keystore' in the root project directory or configure signing.properties (see signing.properties.example).")
             }
             optimization {
-                enable = false
+                enable = true
             }
         }
     }
