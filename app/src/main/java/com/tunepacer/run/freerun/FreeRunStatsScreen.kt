@@ -26,6 +26,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.tunepacer.run.DeveloperSettingsPanel
 import com.tunepacer.run.RunPlaybackSync
 import com.tunepacer.sensors.Gps
 import com.tunepacer.sensors.Pedometer
@@ -116,6 +117,7 @@ fun FreeRunStatsScreen(
             }
 
             FreeRunSettingsPanel()
+            DeveloperSettingsPanel()
         }
 
         Row(modifier = Modifier.fillMaxWidth()) {

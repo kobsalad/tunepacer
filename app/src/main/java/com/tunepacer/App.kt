@@ -2,6 +2,7 @@ package com.tunepacer
 
 import android.Manifest
 import android.content.pm.PackageManager
+import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.padding
@@ -10,6 +11,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -22,6 +27,7 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.ui.NavDisplay
 import com.tunepacer.history.HistoryScreen
+import com.tunepacer.run.DeveloperMode
 import com.tunepacer.run.RunScreen
 import com.tunepacer.spotify.SpotifyScreen
 import com.tunepacer.ui.components.BottomNavBar
@@ -44,6 +50,7 @@ private val appTabs = listOf(AppNavKey.Run, AppNavKey.Spotify, AppNavKey.History
 @Composable
 fun App() {
     val context = LocalContext.current
+    var runTabTapCount by remember { mutableIntStateOf(0) }
 
     // When the user accepts permissions, start the foreground service
     val permissionLauncher = rememberLauncherForActivityResult(
@@ -91,6 +98,13 @@ fun App() {
                 BottomNavBar {
                     BottomNavButton(
                         onClick = {
+                            if (!DeveloperMode.enabled.value) {
+                                runTabTapCount++
+                                if (runTabTapCount == 7) {
+                                    DeveloperMode.enable()
+                                    Toast.makeText(context, "You are now a developer!", Toast.LENGTH_SHORT).show()
+                                }
+                            }
                             backStack.clear()
                             backStack.add(AppNavKey.Spotify)
                             backStack.add(AppNavKey.Run)
@@ -106,6 +120,7 @@ fun App() {
                     }
                     BottomNavButton(
                         onClick = {
+                            runTabTapCount = 0
                             backStack.clear()
                             backStack.add(AppNavKey.Spotify)
                         },
@@ -120,6 +135,7 @@ fun App() {
                     }
                     BottomNavButton(
                         onClick = {
+                            runTabTapCount = 0
                             backStack.clear()
                             backStack.add(AppNavKey.Spotify)
                             backStack.add(AppNavKey.History)

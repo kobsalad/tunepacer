@@ -50,7 +50,7 @@ fun RunScreen() {
     fun endRun(workoutName: String?) {
         val time = Run.time.value
         val distance = Gps.distance.value
-        val steps = Pedometer.steps.value
+        val steps = Pedometer.stepsAtCurrentTime()
         val date = System.currentTimeMillis()
         coroutineScope.launch {
             pastRunDao.insert(

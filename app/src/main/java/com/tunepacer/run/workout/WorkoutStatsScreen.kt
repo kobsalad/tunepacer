@@ -23,6 +23,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.tunepacer.run.DeveloperSettingsPanel
 import com.tunepacer.run.RunPlaybackSync
 import com.tunepacer.run.freerun.SettingSelector
 import com.tunepacer.run.freerun.StatRow
@@ -178,6 +179,7 @@ fun WorkoutStatsScreen(
                 selectedOption = if (syncWithCadence) "Cadence" else "Pace",
                 onOptionSelected = { onSyncWithCadenceChange(it == "Cadence") }
             )
+            DeveloperSettingsPanel()
         }
 
         Row(modifier = Modifier.fillMaxWidth()) {
