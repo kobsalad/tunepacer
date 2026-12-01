@@ -193,7 +193,7 @@ fun WorkoutStatsScreen(
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Text(
-                        "End Run",
+                        "End Workout",
                         style = MaterialTheme.typography.labelLarge
                     )
                 }
