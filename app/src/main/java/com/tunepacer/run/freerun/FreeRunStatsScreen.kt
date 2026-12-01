@@ -131,7 +131,7 @@ fun FreeRunStatsScreen(
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Text(
-                        "End Run",
+                        "End Free Run",
                         style = MaterialTheme.typography.labelLarge
                     )
                 }
