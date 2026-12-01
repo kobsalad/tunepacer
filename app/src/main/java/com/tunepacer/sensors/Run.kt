@@ -26,6 +26,7 @@ object Run {
     private var startTime = 0L
     private var timerJob: Job? = null
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+
     // Starts the timer and both sensors
     fun startRun(context: Context) {
         Gps.startRun(context)

@@ -14,7 +14,8 @@ object Settings {
     private fun isValidPlaybackRate(value: Float) =
         value.isFinite() && value in MIN_PLAYBACK_MULTIPLIER..MAX_PLAYBACK_MULTIPLIER
 
-    private fun isValidPace(value: Int) = value in MIN_PACE_SECONDS_PER_MILE..MAX_PACE_SECONDS_PER_MILE
+    private fun isValidPace(value: Int) =
+        value in MIN_PACE_SECONDS_PER_MILE..MAX_PACE_SECONDS_PER_MILE
 
     private fun isValidCadence(value: Int) = value in MIN_TARGET_CADENCE..MAX_TARGET_CADENCE
 

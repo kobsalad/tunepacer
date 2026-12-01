@@ -162,7 +162,8 @@ object Pedometer : SensorEventListener {
                     if (!DeveloperMode.cadenceOverrideEnabled.value && deltaSeconds in 0.15f..3.0f) {
                         val rawCadence = (60f / deltaSeconds).toInt()
                         // Smoothly transition to the new cadence
-                        _cadence.value = if (_cadence.value == 0) rawCadence else (_cadence.value * 0.7f + rawCadence * 0.3f).roundToInt()
+                        _cadence.value =
+                            if (_cadence.value == 0) rawCadence else (_cadence.value * 0.7f + rawCadence * 0.3f).roundToInt()
                     }
                 }
                 lastStepTimestampNs = currentTimestampNs

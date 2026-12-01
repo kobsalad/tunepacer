@@ -16,10 +16,12 @@ fun StatRow(label: String, value: String) {
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier.fillMaxWidth()
     ) {
-        Text(label,
+        Text(
+            label,
             style = MaterialTheme.typography.labelLarge
         )
-        Text(value,
+        Text(
+            value,
             style = MaterialTheme.typography.titleMedium
         )
     }

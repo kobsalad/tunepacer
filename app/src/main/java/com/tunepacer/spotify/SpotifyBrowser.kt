@@ -44,6 +44,7 @@ object SpotifyBrowser {
     }
 
     private var initStarted = false
+
     // Perform a one-time initialization for content that requires context
     fun init(applicationContext: Context) {
         if (initStarted) return

@@ -111,7 +111,10 @@ fun WorkoutStatsScreen(
                         style = MaterialTheme.typography.displayLarge
                     )
                     Text(
-                        "%.2f / %.2f mi".format(distance.metersToMiles(), totalDistance.metersToMiles()),
+                        "%.2f / %.2f mi".format(
+                            distance.metersToMiles(),
+                            totalDistance.metersToMiles()
+                        ),
                         style = MaterialTheme.typography.titleLarge
                     )
                 }
@@ -133,7 +136,8 @@ fun WorkoutStatsScreen(
 
                     currentWorkout.segments.forEachIndexed { index, segment ->
                         val isActive = index == currentSegmentIndex
-                        val targetText = if (syncWithCadence) "${segment.cadence} spm" else "${segment.multiplier}x"
+                        val targetText =
+                            if (syncWithCadence) "${segment.cadence} spm" else "${segment.multiplier}x"
                         val distanceText = segment.distance.metersToMiles().formatDistance("mi")
 
                         Row(

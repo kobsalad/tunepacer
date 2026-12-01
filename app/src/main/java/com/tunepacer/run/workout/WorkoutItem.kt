@@ -60,7 +60,10 @@ fun WorkoutItem(
     var showDeleteWorkoutConfirmation by remember(workoutData.id) { mutableStateOf(false) }
     val focusManager = LocalFocusManager.current
 
-    fun updateWorkout(name: String = workoutName, updatedSegments: List<WorkoutSegment> = segments) {
+    fun updateWorkout(
+        name: String = workoutName,
+        updatedSegments: List<WorkoutSegment> = segments
+    ) {
         onUpdateWorkout(workoutData.copy(workoutName = name, segments = updatedSegments))
     }
 
@@ -71,7 +74,7 @@ fun WorkoutItem(
         }
     }
 
-    Surface (
+    Surface(
         color = MaterialTheme.colorScheme.surfaceContainer,
         contentColor = MaterialTheme.colorScheme.onSurface
     ) {
@@ -83,7 +86,7 @@ fun WorkoutItem(
                     else MaterialTheme.colorScheme.surfaceContainer,
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Row (
+                Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween,
                     modifier = Modifier
@@ -286,7 +289,8 @@ fun WorkoutItem(
                     Spacer(Modifier.height(12.dp))
                     Row(
                         horizontalArrangement = Arrangement.SpaceAround,
-                        modifier = Modifier.fillMaxWidth()) {
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
                         Surface(
                             onClick = { showDeleteWorkoutConfirmation = true },
                             modifier = Modifier.height(48.dp),
@@ -299,8 +303,10 @@ fun WorkoutItem(
                                     .fillMaxHeight()
                                     .padding(16.dp, 0.dp)
                             ) {
-                                Text("Delete workout",
-                                    style = MaterialTheme.typography.labelLarge)
+                                Text(
+                                    "Delete workout",
+                                    style = MaterialTheme.typography.labelLarge
+                                )
                             }
                         }
 
@@ -313,7 +319,8 @@ fun WorkoutItem(
                                     Button(
                                         onClick = {
                                             if (index in segments.indices) {
-                                                val updatedSegments = segments.toMutableList().also { it.removeAt(index) }
+                                                val updatedSegments = segments.toMutableList()
+                                                    .also { it.removeAt(index) }
                                                 segments = updatedSegments
                                                 updateWorkout(updatedSegments = updatedSegments)
                                             }
@@ -347,7 +354,9 @@ fun WorkoutItem(
                                     }
                                 },
                                 dismissButton = {
-                                    TextButton(onClick = { showDeleteWorkoutConfirmation = false }) {
+                                    TextButton(onClick = {
+                                        showDeleteWorkoutConfirmation = false
+                                    }) {
                                         Text("Cancel")
                                     }
                                 }

@@ -26,7 +26,7 @@ import com.tunepacer.ui.util.metersToMiles
 fun PastRunItem(pastRunData: PastRun) {
     var expanded by rememberSaveable { mutableStateOf(false) }
 
-    Surface (
+    Surface(
         onClick = { expanded = !expanded },
         color =
             if (expanded) MaterialTheme.colorScheme.surfaceContainerHigh
@@ -37,7 +37,7 @@ fun PastRunItem(pastRunData: PastRun) {
             modifier = Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
-            Row (
+            Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween,
                 modifier = Modifier.fillMaxWidth()

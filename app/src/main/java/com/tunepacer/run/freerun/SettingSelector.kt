@@ -28,7 +28,8 @@ fun SettingSelector(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(32.dp)
     ) {
-        Text(name,
+        Text(
+            name,
             style = MaterialTheme.typography.labelLarge
         )
         Row(
@@ -59,7 +60,8 @@ fun SettingSelector(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.Center
                     ) {
-                        Text(option,
+                        Text(
+                            option,
                             style = MaterialTheme.typography.labelLarge
                         )
                     }
