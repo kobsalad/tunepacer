@@ -5,10 +5,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
@@ -16,8 +15,8 @@ import androidx.navigation3.ui.NavDisplay
 import com.tunepacer.db.AppDatabase
 import com.tunepacer.db.PastRunEntity
 import com.tunepacer.db.isValidForStorage
-import com.tunepacer.run.workout.Workout
 import com.tunepacer.run.freerun.FreeRunStatsScreen
+import com.tunepacer.run.workout.Workout
 import com.tunepacer.run.workout.WorkoutStatsScreen
 import com.tunepacer.sensors.Gps
 import com.tunepacer.sensors.Pedometer
@@ -115,10 +114,4 @@ fun RunScreen() {
         popTransitionSpec = { horizontalTabTransition(runScreens) },
         predictivePopTransitionSpec = { horizontalTabTransition(runScreens) }
     )
-}
-
-@Preview(showBackground = true)
-@Composable
-private fun RunScreenPreview() {
-    RunScreen()
 }

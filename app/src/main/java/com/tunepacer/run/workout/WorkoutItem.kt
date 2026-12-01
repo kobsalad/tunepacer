@@ -29,15 +29,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.tunepacer.MAX_PLAYBACK_MULTIPLIER
 import com.tunepacer.MAX_TARGET_CADENCE
 import com.tunepacer.MAX_WORKOUT_NAME_LENGTH
-import com.tunepacer.MAX_WORKOUT_SEGMENT_DISTANCE_METERS
 import com.tunepacer.MAX_WORKOUT_SEGMENTS
+import com.tunepacer.MAX_WORKOUT_SEGMENT_DISTANCE_METERS
 import com.tunepacer.MIN_PLAYBACK_MULTIPLIER
 import com.tunepacer.MIN_TARGET_CADENCE
 import com.tunepacer.MIN_WORKOUT_SEGMENT_DISTANCE_METERS

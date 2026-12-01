@@ -19,7 +19,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 
 @Composable
@@ -67,12 +66,4 @@ fun FreeRunScreen(
             Spacer(modifier = Modifier.weight(1f))
         }
     }
-}
-
-@Preview(showBackground = true)
-@Composable
-private fun FreeRunScreenPreview() {
-    FreeRunScreen(
-        onStart = {}
-    )
 }
