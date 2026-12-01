@@ -37,11 +37,13 @@ import kotlinx.serialization.Serializable
 
 private sealed interface AppNavKey {
     @Serializable
-    data object Run: NavKey
+    data object Run : NavKey
+
     @Serializable
-    data object Spotify: NavKey
+    data object Spotify : NavKey
+
     @Serializable
-    data object History: NavKey
+    data object History : NavKey
 }
 
 private val appTabs = listOf(AppNavKey.Run, AppNavKey.Spotify, AppNavKey.History)
@@ -101,7 +103,11 @@ fun App() {
                                 runTabTapCount++
                                 if (runTabTapCount == 7) {
                                     DeveloperMode.enable()
-                                    Toast.makeText(context, "You are now a developer!", Toast.LENGTH_SHORT).show()
+                                    Toast.makeText(
+                                        context,
+                                        "You are now a developer!",
+                                        Toast.LENGTH_SHORT
+                                    ).show()
                                 }
                             }
                             backStack.clear()
@@ -151,7 +157,7 @@ fun App() {
                 }
             }
         ) { innerPadding ->
-            NavDisplay (
+            NavDisplay(
                 backStack = backStack,
                 modifier = Modifier.padding(innerPadding),
                 entryProvider = entryProvider {

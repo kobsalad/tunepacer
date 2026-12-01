@@ -64,7 +64,8 @@ object Gps {
                         previousLocation = location
 
                         // If pace >= 60 min/mi, set speed to 0
-                        _speed.value = if (location.hasSpeed() && location.speed > 0.44704f) location.speed else 0f
+                        _speed.value =
+                            if (location.hasSpeed() && location.speed > 0.44704f) location.speed else 0f
                     }
                 }
             }

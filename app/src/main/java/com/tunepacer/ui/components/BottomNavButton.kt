@@ -49,7 +49,8 @@ fun RowScope.BottomNavButton(
             verticalArrangement = Arrangement.Center
         ) {
             content()
-            Text(label,
+            Text(
+                label,
                 style = MaterialTheme.typography.labelLarge
             )
         }

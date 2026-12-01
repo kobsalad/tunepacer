@@ -33,7 +33,8 @@ fun RowScope.TopNavButton(
         contentColor = MaterialTheme.colorScheme.onSurface
     ) {
         Box(contentAlignment = Alignment.Center) {
-            Text(label,
+            Text(
+                label,
                 style = MaterialTheme.typography.labelLarge
             )
         }

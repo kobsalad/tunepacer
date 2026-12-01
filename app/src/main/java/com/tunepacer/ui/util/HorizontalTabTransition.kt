@@ -12,7 +12,8 @@ import androidx.navigation3.scene.Scene
 fun AnimatedContentTransitionScope<Scene<NavKey>>.horizontalTabTransition(tabs: List<NavKey>): ContentTransform {
     val strTabs = tabs.map { it.toString() }
 
-    val direction = if (strTabs.indexOf(targetState.key) > strTabs.indexOf(initialState.key)) 1 else -1
+    val direction =
+        if (strTabs.indexOf(targetState.key) > strTabs.indexOf(initialState.key)) 1 else -1
 
     return slideInHorizontally(
         animationSpec = tween(200),

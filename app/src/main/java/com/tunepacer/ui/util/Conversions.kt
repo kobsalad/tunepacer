@@ -19,7 +19,7 @@ fun Long.formatDate(): String =
 fun Int.formatTime(): String {
     var time = ""
     if (this / 3600 > 0) {
-        time += "${ this / 3600 }:"
+        time += "${this / 3600}:"
         time += "%02d:".format(this % 3600 / 60)
     } else {
         time += "%d:".format(this % 3600 / 60)

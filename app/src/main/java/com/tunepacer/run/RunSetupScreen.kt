@@ -19,9 +19,10 @@ import kotlinx.serialization.Serializable
 
 private sealed interface RunSetupNavKey {
     @Serializable
-    data object FreeRun: NavKey
+    data object FreeRun : NavKey
+
     @Serializable
-    data object Workout: NavKey
+    data object Workout : NavKey
 }
 
 private val runSetupTabs = listOf(RunSetupNavKey.FreeRun, RunSetupNavKey.Workout)

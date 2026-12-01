@@ -14,7 +14,8 @@ val signingProps = Properties().apply {
     }
 }
 
-val isReleaseTask = gradle.startParameter.taskNames.any { it.contains("Release", ignoreCase = true) }
+val isReleaseTask =
+    gradle.startParameter.taskNames.any { it.contains("Release", ignoreCase = true) }
 
 val buildSpotSpeeder = tasks.register<Exec>("buildSpotSpeeder") {
     description = "Builds the SpotSpeeder WebExtension assets using npm and Vite"
@@ -55,11 +56,18 @@ android {
 
     signingConfigs {
         create("release") {
-            val storeFilePath = System.getenv("SIGNING_STORE_FILE") ?: signingProps.getProperty("storeFile") ?: "release.keystore"
+            val storeFilePath =
+                System.getenv("SIGNING_STORE_FILE") ?: signingProps.getProperty("storeFile")
+                ?: "release.keystore"
             storeFile = rootProject.file(storeFilePath)
-            storePassword = System.getenv("SIGNING_STORE_PASSWORD") ?: signingProps.getProperty("storePassword") ?: ""
-            keyAlias = System.getenv("SIGNING_KEY_ALIAS") ?: signingProps.getProperty("keyAlias") ?: ""
-            keyPassword = System.getenv("SIGNING_KEY_PASSWORD") ?: signingProps.getProperty("keyPassword") ?: ""
+            storePassword =
+                System.getenv("SIGNING_STORE_PASSWORD") ?: signingProps.getProperty("storePassword")
+                    ?: ""
+            keyAlias =
+                System.getenv("SIGNING_KEY_ALIAS") ?: signingProps.getProperty("keyAlias") ?: ""
+            keyPassword =
+                System.getenv("SIGNING_KEY_PASSWORD") ?: signingProps.getProperty("keyPassword")
+                    ?: ""
         }
     }
 
