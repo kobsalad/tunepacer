@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
@@ -78,13 +77,4 @@ fun RunSetupScreen(
             predictivePopTransitionSpec = { horizontalTabTransition(runSetupTabs) }
         )
     }
-}
-
-@Preview(showBackground = true)
-@Composable
-private fun RunSetupScreenPreview() {
-    RunSetupScreen(
-        onStartFreeRun = {},
-        onStartWorkout = { _, _ -> }
-    )
 }

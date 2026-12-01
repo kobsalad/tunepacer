@@ -21,7 +21,6 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.tunepacer.run.DeveloperSettingsPanel
 import com.tunepacer.run.RunPlaybackSync
@@ -202,14 +201,6 @@ fun WorkoutStatsScreen(
             Spacer(modifier = Modifier.weight(1f))
         }
     }
-}
-
-@Preview(showBackground = true)
-@Composable
-private fun WorkoutStatsScreenPreview() {
-    WorkoutStatsScreen(
-        onEndRun = {}
-    )
 }
 
 internal fun activeWorkoutSegmentIndex(segments: List<WorkoutSegment>, distance: Float): Int {
