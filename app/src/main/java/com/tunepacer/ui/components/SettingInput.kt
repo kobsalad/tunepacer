@@ -1,5 +1,6 @@
 package com.tunepacer.ui.components
 
+import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -15,6 +16,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.TextRange
@@ -33,6 +35,7 @@ fun PaceInput(
     onSecondsChange: (Int) -> Unit
 ) {
     val focusManager = LocalFocusManager.current
+    val context = LocalContext.current
     var digits by remember {
         val total = seconds.coerceAtLeast(0)
         val m = total / 60
@@ -114,7 +117,15 @@ fun PaceInput(
                         val total = currentCalculatedSec
                         val normalizedSeconds = total.takeIf { it in minSeconds..maxSeconds } ?: seconds
                         digits = normalizedSeconds.toPaceDigits()
-                        if (total in minSeconds..maxSeconds) onSecondsChange(total)
+                        if (total in minSeconds..maxSeconds) {
+                            onSecondsChange(total)
+                        } else {
+                            Toast.makeText(
+                                context,
+                                "Pace must be between ${minSeconds.toPaceString()} and ${maxSeconds.toPaceString()} per mile.",
+                                Toast.LENGTH_SHORT
+                            ).show()
+                        }
                     }
                 }
         )
@@ -138,6 +149,8 @@ private fun Int.toPaceDigits(): String {
     return if (minutes == 0 && seconds == 0) "" else "$minutes${"%02d".format(seconds)}".dropWhile { it == '0' }
 }
 
+private fun Int.toPaceString(): String = "%d:%02d".format(this / 60, this % 60)
+
 @Composable
 fun NumericInput(
     label: String?,
@@ -146,12 +159,14 @@ fun NumericInput(
     onValueChange: (String) -> Unit,
     modifier: Modifier = Modifier,
     isDecimal: Boolean = false,
+    quantityLabel: String? = label,
     minValue: Float? = null,
     maxValue: Float? = null,
     minIntegerValue: Int? = null,
     maxIntegerValue: Int? = null
 ) {
     val focusManager = LocalFocusManager.current
+    val context = LocalContext.current
     var textValue by remember { mutableStateOf(TextFieldValue(value)) }
     var isFocused by remember { mutableStateOf(false) }
 
@@ -236,6 +251,13 @@ fun NumericInput(
                             if (normalized != null) {
                                 textValue = TextFieldValue(normalized)
                                 onValueChange(normalized)
+                                if (parsed != null && parsed.isFinite() && (minValue != null || maxValue != null)) {
+                                    Toast.makeText(
+                                        context,
+                                        "${quantityLabel ?: "Value"} must be between ${minValue?.formatLimit() ?: "any"} and ${maxValue?.formatLimit() ?: "any"}.",
+                                        Toast.LENGTH_SHORT
+                                    ).show()
+                                }
                             }
                         } else {
                             val parsed = textValue.text.toIntOrNull()
@@ -248,10 +270,21 @@ fun NumericInput(
                             if (normalized != null) {
                                 textValue = TextFieldValue(normalized)
                                 onValueChange(normalized)
+                                if (parsed != null && (minIntegerValue != null || maxIntegerValue != null)) {
+                                    Toast.makeText(
+                                        context,
+                                        "${quantityLabel ?: "Value"} must be between ${minIntegerValue ?: "any"} and ${maxIntegerValue ?: "any"}.",
+                                        Toast.LENGTH_SHORT
+                                    ).show()
+                                }
                             }
                         }
                     }
                 }
         )
     }
+
 }
+
+private fun Float.formatLimit(): String =
+    if (this % 1f == 0f) toInt().toString() else toString()
