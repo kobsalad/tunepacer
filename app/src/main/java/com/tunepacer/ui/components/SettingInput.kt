@@ -114,12 +114,12 @@ fun PaceInput(
                     val wasFocused = isFocused
                     isFocused = focusState.isFocused
                     if (wasFocused && !focusState.isFocused) {
-                        val total = currentCalculatedSec
-                        val normalizedSeconds = total.takeIf { it in minSeconds..maxSeconds } ?: seconds
+                        val enteredSeconds = paceSecondsForDigits(digits)
+                        val total = enteredSeconds ?: seconds
+                        val normalizedSeconds = total.coerceIn(minSeconds, maxSeconds)
                         digits = normalizedSeconds.toPaceDigits()
-                        if (total in minSeconds..maxSeconds) {
-                            onSecondsChange(total)
-                        } else {
+                        onSecondsChange(normalizedSeconds)
+                        if (enteredSeconds != null && normalizedSeconds != enteredSeconds) {
                             Toast.makeText(
                                 context,
                                 "Pace must be between ${minSeconds.toPaceString()} and ${maxSeconds.toPaceString()} per mile.",
@@ -139,8 +139,7 @@ private fun paceSecondsForDigits(digits: String): Int? {
     } else {
         digits.toIntOrNull() ?: 0
     }
-    if (seconds >= 60) return null
-    return (minutes * 60 + seconds).takeIf { it in 0..MAX_PACE_SECONDS_PER_MILE }
+    return minutes * 60 + seconds
 }
 
 private fun Int.toPaceDigits(): String {
@@ -242,16 +241,20 @@ fun NumericInput(
                     if (!focusState.isFocused) {
                         if (isDecimal) {
                             val parsed = textValue.text.toFloatOrNull()
-                            val normalized = when {
-                                parsed == null || !parsed.isFinite() || parsed <= 0f -> defaultValue
-                                minValue != null && parsed < minValue -> minValue.toString()
-                                maxValue != null && parsed > maxValue -> maxValue.toString()
-                                else -> null
+                            val correctedValue = parsed?.takeIf { it.isFinite() }?.let {
+                                when {
+                                    minValue != null && it < minValue -> minValue
+                                    maxValue != null && it > maxValue -> maxValue
+                                    it <= 0f && minValue == null -> null
+                                    else -> it
+                                }
                             }
+                            val normalized = correctedValue?.toString()
+                                ?: if (parsed == null || !parsed.isFinite() || parsed <= 0f) defaultValue else null
                             if (normalized != null) {
                                 textValue = TextFieldValue(normalized)
                                 onValueChange(normalized)
-                                if (parsed != null && parsed.isFinite() && (minValue != null || maxValue != null)) {
+                                if (parsed != null && parsed.isFinite() && correctedValue != null && correctedValue != parsed) {
                                     Toast.makeText(
                                         context,
                                         "${quantityLabel ?: "Value"} must be between ${minValue?.formatLimit() ?: "any"} and ${maxValue?.formatLimit() ?: "any"}.",
@@ -261,16 +264,20 @@ fun NumericInput(
                             }
                         } else {
                             val parsed = textValue.text.toIntOrNull()
-                            val normalized = when {
-                                parsed == null || parsed <= 0 -> defaultValue
-                                minIntegerValue != null && parsed < minIntegerValue -> minIntegerValue.toString()
-                                maxIntegerValue != null && parsed > maxIntegerValue -> maxIntegerValue.toString()
-                                else -> null
+                            val correctedValue = parsed?.let {
+                                when {
+                                    minIntegerValue != null && it < minIntegerValue -> minIntegerValue
+                                    maxIntegerValue != null && it > maxIntegerValue -> maxIntegerValue
+                                    it <= 0 && minIntegerValue == null -> null
+                                    else -> it
+                                }
                             }
+                            val normalized = correctedValue?.toString()
+                                ?: if (parsed == null || parsed <= 0) defaultValue else null
                             if (normalized != null) {
                                 textValue = TextFieldValue(normalized)
                                 onValueChange(normalized)
-                                if (parsed != null && (minIntegerValue != null || maxIntegerValue != null)) {
+                                if (parsed != null && correctedValue != null && correctedValue != parsed) {
                                     Toast.makeText(
                                         context,
                                         "${quantityLabel ?: "Value"} must be between ${minIntegerValue ?: "any"} and ${maxIntegerValue ?: "any"}.",
