@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
     <uses-permission android:name="android.permission.INTERNET" />
 
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
@@ -21,13 +22,13 @@
 
         <service
             android:name=".ForegroundService"
-            android:foregroundServiceType="location|health|mediaPlayback"
-            android:exported="false" />
+            android:exported="false"
+            android:foregroundServiceType="location|health|mediaPlayback" />
 
         <activity
             android:name=".MainActivity"
-            android:exported="true"
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"
+            android:exported="true"
             android:theme="@style/Theme.TunePacer"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
