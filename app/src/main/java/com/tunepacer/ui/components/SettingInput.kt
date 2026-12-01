@@ -21,13 +21,15 @@ import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.TextFieldValue
-
-private const val MAX_PACE_SECONDS = 99 * 60 + 59
+import com.tunepacer.MAX_PACE_SECONDS_PER_MILE
+import com.tunepacer.MIN_PACE_SECONDS_PER_MILE
 
 @Composable
 fun PaceInput(
     label: String,
     seconds: Int,
+    minSeconds: Int = MIN_PACE_SECONDS_PER_MILE,
+    maxSeconds: Int = MAX_PACE_SECONDS_PER_MILE,
     onSecondsChange: (Int) -> Unit
 ) {
     val focusManager = LocalFocusManager.current
@@ -41,9 +43,7 @@ fun PaceInput(
     var isFocused by remember { mutableStateOf(false) }
 
     val currentCalculatedSec = remember(digits) {
-        val m = if (digits.length > 2) digits.dropLast(2).toIntOrNull() ?: 0 else 0
-        val s = if (digits.length >= 2) digits.takeLast(2).toIntOrNull() ?: 0 else digits.toIntOrNull() ?: 0
-        (m * 60 + s).coerceAtMost(MAX_PACE_SECONDS)
+        paceSecondsForDigits(digits) ?: 0
     }
 
     LaunchedEffect(seconds) {
@@ -86,17 +86,17 @@ fun PaceInput(
                 if (newValue.text.length < displayText.length) {
                     val updatedDigits = if (digits.isNotEmpty()) digits.dropLast(1) else ""
                     digits = updatedDigits
-                    val m = if (updatedDigits.length > 2) updatedDigits.dropLast(2).toIntOrNull() ?: 0 else 0
-                    val s = if (updatedDigits.length >= 2) updatedDigits.takeLast(2).toIntOrNull() ?: 0 else updatedDigits.toIntOrNull() ?: 0
-                    onSecondsChange((m * 60 + s).coerceAtMost(MAX_PACE_SECONDS))
+                    paceSecondsForDigits(updatedDigits)?.let { seconds ->
+                        if (seconds in minSeconds..maxSeconds) onSecondsChange(seconds)
+                    }
                 } else if (
                     cleanDigits.length <= 4
                 ) {
                     val updatedDigits = cleanDigits.dropWhile { it == '0' }
                     digits = updatedDigits
-                    val m = if (updatedDigits.length > 2) updatedDigits.dropLast(2).toIntOrNull() ?: 0 else 0
-                    val s = if (updatedDigits.length >= 2) updatedDigits.takeLast(2).toIntOrNull() ?: 0 else updatedDigits.toIntOrNull() ?: 0
-                    onSecondsChange((m * 60 + s).coerceAtMost(MAX_PACE_SECONDS))
+                    paceSecondsForDigits(updatedDigits)?.let { seconds ->
+                        if (seconds in minSeconds..maxSeconds) onSecondsChange(seconds)
+                    }
                 }
             },
             singleLine = true,
@@ -112,14 +112,30 @@ fun PaceInput(
                     isFocused = focusState.isFocused
                     if (wasFocused && !focusState.isFocused) {
                         val total = currentCalculatedSec
-                        val m = total / 60
-                        val s = total % 60
-                        digits = if (m == 0 && s == 0) "" else "$m${"%02d".format(s)}".dropWhile { it == '0' }
-                        onSecondsChange(total)
+                        val normalizedSeconds = total.takeIf { it in minSeconds..maxSeconds } ?: seconds
+                        digits = normalizedSeconds.toPaceDigits()
+                        if (total in minSeconds..maxSeconds) onSecondsChange(total)
                     }
                 }
         )
     }
+}
+
+private fun paceSecondsForDigits(digits: String): Int? {
+    val minutes = if (digits.length > 2) digits.dropLast(2).toIntOrNull() ?: return null else 0
+    val seconds = if (digits.length >= 2) {
+        digits.takeLast(2).toIntOrNull() ?: return null
+    } else {
+        digits.toIntOrNull() ?: 0
+    }
+    if (seconds >= 60) return null
+    return (minutes * 60 + seconds).takeIf { it in 0..MAX_PACE_SECONDS_PER_MILE }
+}
+
+private fun Int.toPaceDigits(): String {
+    val minutes = this / 60
+    val seconds = this % 60
+    return if (minutes == 0 && seconds == 0) "" else "$minutes${"%02d".format(seconds)}".dropWhile { it == '0' }
 }
 
 @Composable
@@ -130,7 +146,9 @@ fun NumericInput(
     onValueChange: (String) -> Unit,
     modifier: Modifier = Modifier,
     isDecimal: Boolean = false,
+    minValue: Float? = null,
     maxValue: Float? = null,
+    minIntegerValue: Int? = null,
     maxIntegerValue: Int? = null
 ) {
     val focusManager = LocalFocusManager.current
@@ -173,8 +191,28 @@ fun NumericInput(
                 }.coerceAtMost(filtered.length)
                 textValue = TextFieldValue(filtered, selection = TextRange(cursor))
 
-                if (isDecimal) filtered.toFloatOrNull()?.let { onValueChange(filtered) }
-                else filtered.toIntOrNull()?.let { onValueChange(filtered) }
+                if (isDecimal) {
+                    filtered.toFloatOrNull()?.let { parsed ->
+                        if (
+                            parsed.isFinite() &&
+                            parsed > 0f &&
+                            (minValue == null || parsed >= minValue) &&
+                            (maxValue == null || parsed <= maxValue)
+                        ) {
+                            onValueChange(filtered)
+                        }
+                    }
+                } else {
+                    filtered.toIntOrNull()?.let { parsed ->
+                        if (
+                            parsed > 0 &&
+                            (minIntegerValue == null || parsed >= minIntegerValue) &&
+                            (maxIntegerValue == null || parsed <= maxIntegerValue)
+                        ) {
+                            onValueChange(filtered)
+                        }
+                    }
+                }
             },
             singleLine = true,
             keyboardOptions = KeyboardOptions(
@@ -190,7 +228,8 @@ fun NumericInput(
                         if (isDecimal) {
                             val parsed = textValue.text.toFloatOrNull()
                             val normalized = when {
-                                parsed == null || parsed <= 0f -> defaultValue
+                                parsed == null || !parsed.isFinite() || parsed <= 0f -> defaultValue
+                                minValue != null && parsed < minValue -> minValue.toString()
                                 maxValue != null && parsed > maxValue -> maxValue.toString()
                                 else -> null
                             }
@@ -202,6 +241,7 @@ fun NumericInput(
                             val parsed = textValue.text.toIntOrNull()
                             val normalized = when {
                                 parsed == null || parsed <= 0 -> defaultValue
+                                minIntegerValue != null && parsed < minIntegerValue -> minIntegerValue.toString()
                                 maxIntegerValue != null && parsed > maxIntegerValue -> maxIntegerValue.toString()
                                 else -> null
                             }

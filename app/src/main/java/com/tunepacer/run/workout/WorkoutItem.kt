@@ -30,7 +30,16 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import com.tunepacer.MAX_PLAYBACK_MULTIPLIER
+import com.tunepacer.MAX_TARGET_CADENCE
+import com.tunepacer.MAX_WORKOUT_NAME_LENGTH
+import com.tunepacer.MAX_WORKOUT_SEGMENT_DISTANCE_METERS
+import com.tunepacer.MAX_WORKOUT_SEGMENTS
+import com.tunepacer.MIN_PLAYBACK_MULTIPLIER
+import com.tunepacer.MIN_TARGET_CADENCE
+import com.tunepacer.MIN_WORKOUT_SEGMENT_DISTANCE_METERS
 import com.tunepacer.db.WorkoutEntity
+import com.tunepacer.db.isValidForStorage
 import com.tunepacer.ui.components.NumericInput
 import com.tunepacer.ui.util.clearFocusOnTap
 
@@ -48,6 +57,13 @@ fun WorkoutItem(
 
     fun updateWorkout(name: String = workoutName, updatedSegments: List<WorkoutSegment> = segments) {
         onUpdateWorkout(workoutData.copy(workoutName = name, segments = updatedSegments))
+    }
+
+    fun startWorkout(syncWithCadence: Boolean) {
+        val workout = workoutData.copy(workoutName = workoutName, segments = segments)
+        if (workout.isValidForStorage()) {
+            onStartWorkout(Workout(workout.workoutName, workout.segments), syncWithCadence)
+        }
     }
 
     Surface (
@@ -73,8 +89,8 @@ fun WorkoutItem(
                         OutlinedTextField(
                             value = workoutName,
                             onValueChange = {
-                                workoutName = it
-                                updateWorkout(name = it)
+                                workoutName = it.take(MAX_WORKOUT_NAME_LENGTH)
+                                updateWorkout(name = workoutName)
                             },
                             singleLine = true,
                             keyboardOptions = KeyboardOptions(
@@ -105,7 +121,7 @@ fun WorkoutItem(
                     ) {
                         Surface(
                             onClick = {
-                                onStartWorkout(Workout(workoutName, segments), false)
+                                startWorkout(syncWithCadence = false)
                             },
                             modifier = Modifier.weight(1f),
                             color = MaterialTheme.colorScheme.primary,
@@ -120,7 +136,7 @@ fun WorkoutItem(
                         }
                         Surface(
                             onClick = {
-                                onStartWorkout(Workout(workoutName, segments), true)
+                                startWorkout(syncWithCadence = true)
                             },
                             modifier = Modifier.weight(1f),
                             color = MaterialTheme.colorScheme.primary,
@@ -193,6 +209,8 @@ fun WorkoutItem(
                                 value = segment.distance.toString(),
                                 defaultValue = "400",
                                 isDecimal = true,
+                                minValue = MIN_WORKOUT_SEGMENT_DISTANCE_METERS,
+                                maxValue = MAX_WORKOUT_SEGMENT_DISTANCE_METERS,
                                 modifier = Modifier.weight(1f),
                                 onValueChange = { value ->
                                     val updatedSegments = segments.toMutableList().also {
@@ -207,7 +225,8 @@ fun WorkoutItem(
                                 value = segment.multiplier.toString(),
                                 defaultValue = "1.5",
                                 isDecimal = true,
-                                maxValue = 4f,
+                                minValue = MIN_PLAYBACK_MULTIPLIER,
+                                maxValue = MAX_PLAYBACK_MULTIPLIER,
                                 modifier = Modifier.weight(1f),
                                 onValueChange = { value ->
                                     val updatedSegments = segments.toMutableList().also {
@@ -221,7 +240,8 @@ fun WorkoutItem(
                                 label = null,
                                 value = segment.cadence.toString(),
                                 defaultValue = "180",
-                                maxIntegerValue = 300,
+                                minIntegerValue = MIN_TARGET_CADENCE,
+                                maxIntegerValue = MAX_TARGET_CADENCE,
                                 modifier = Modifier.weight(1f),
                                 onValueChange = { value ->
                                     val updatedSegments = segments.toMutableList().also {
@@ -233,23 +253,27 @@ fun WorkoutItem(
                             )
                         }
                     }
-                    Row(modifier = Modifier.fillMaxWidth()) {
-                        Surface(
-                            onClick = {
-                                val updatedSegments = segments + WorkoutSegment(400f, 1.5f, 180)
-                                segments = updatedSegments
-                                updateWorkout(updatedSegments = updatedSegments)
-                            },
-                            modifier = Modifier.height(48.dp),
-                            color = MaterialTheme.colorScheme.tertiary,
-                            contentColor = MaterialTheme.colorScheme.onTertiary
-                        ) {
-                            Box(
-                                contentAlignment = Alignment.Center,
-                                modifier = Modifier.fillMaxSize()
+                    if (segments.size < MAX_WORKOUT_SEGMENTS) {
+                        Row(modifier = Modifier.fillMaxWidth()) {
+                            Surface(
+                                onClick = {
+                                    val updatedSegments = segments + WorkoutSegment(400f, 1.5f, 180)
+                                    segments = updatedSegments
+                                    updateWorkout(updatedSegments = updatedSegments)
+                                },
+                                modifier = Modifier.height(48.dp),
+                                color = MaterialTheme.colorScheme.tertiary,
+                                contentColor = MaterialTheme.colorScheme.onTertiary
                             ) {
-                                Text("New segment",
-                                    style = MaterialTheme.typography.labelLarge)
+                                Box(
+                                    contentAlignment = Alignment.Center,
+                                    modifier = Modifier.fillMaxSize()
+                                ) {
+                                    Text(
+                                        "New segment",
+                                        style = MaterialTheme.typography.labelLarge
+                                    )
+                                }
                             }
                         }
                     }

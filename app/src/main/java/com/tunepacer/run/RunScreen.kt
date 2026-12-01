@@ -15,6 +15,7 @@ import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.ui.NavDisplay
 import com.tunepacer.db.AppDatabase
 import com.tunepacer.db.PastRunEntity
+import com.tunepacer.db.isValidForStorage
 import com.tunepacer.run.workout.Workout
 import com.tunepacer.run.freerun.FreeRunStatsScreen
 import com.tunepacer.run.workout.WorkoutStatsScreen
@@ -52,17 +53,18 @@ fun RunScreen() {
         val distance = Gps.distance.value
         val steps = Pedometer.stepsAtCurrentTime()
         val date = System.currentTimeMillis()
-        coroutineScope.launch {
-            pastRunDao.insert(
-                PastRunEntity(
-                    workoutName = workoutName,
-                    date = date,
-                    distance = distance,
-                    time = time,
-                    cadence = if (time > 0) steps * 60 / time else 0
-                )
-            )
-        }
+        val pastRun = PastRunEntity(
+            workoutName = workoutName,
+            date = date,
+            distance = distance,
+            time = time,
+            cadence = if (time > 0) {
+                (steps.toLong() * 60L / time).coerceIn(0L, 300L).toInt()
+            } else {
+                0
+            }
+        )
+        if (pastRun.isValidForStorage()) coroutineScope.launch { pastRunDao.insert(pastRun) }
         SpotifyBrowser.setPlaybackRate(1f)
         backStack.clear()
         backStack.add(RunNavKey.Setup)

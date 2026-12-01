@@ -8,6 +8,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.unit.dp
+import com.tunepacer.MAX_PACE_SECONDS_PER_MILE
+import com.tunepacer.MAX_PLAYBACK_MULTIPLIER
+import com.tunepacer.MAX_TARGET_CADENCE
+import com.tunepacer.MIN_PACE_SECONDS_PER_MILE
+import com.tunepacer.MIN_PLAYBACK_MULTIPLIER
+import com.tunepacer.MIN_TARGET_CADENCE
 import com.tunepacer.Settings
 import com.tunepacer.ui.components.NumericInput
 import com.tunepacer.ui.components.PaceInput
@@ -55,7 +61,8 @@ fun FreeRunSettingsPanel() {
                     value = Settings.constantPaceMultiplier.toString(),
                     defaultValue = "1.5",
                     isDecimal = true,
-                    maxValue = 4f,
+                    minValue = MIN_PLAYBACK_MULTIPLIER,
+                    maxValue = MAX_PLAYBACK_MULTIPLIER,
                     onValueChange = { input ->
                         input.toFloatOrNull()?.let { Settings.constantPaceMultiplier = it }
                     }
@@ -66,6 +73,8 @@ fun FreeRunSettingsPanel() {
                 PaceInput(
                     label = "1.0x",
                     seconds = Settings.adaptivePaceBase,
+                    minSeconds = MIN_PACE_SECONDS_PER_MILE,
+                    maxSeconds = MAX_PACE_SECONDS_PER_MILE,
                     onSecondsChange = { newSec ->
                         Settings.adaptivePaceBase = newSec
                     }
@@ -73,6 +82,8 @@ fun FreeRunSettingsPanel() {
                 PaceInput(
                     label = "1.5x",
                     seconds = Settings.adaptivePaceFast,
+                    minSeconds = MIN_PACE_SECONDS_PER_MILE,
+                    maxSeconds = MAX_PACE_SECONDS_PER_MILE,
                     onSecondsChange = { newSec ->
                         Settings.adaptivePaceFast = newSec
                     }
@@ -84,7 +95,8 @@ fun FreeRunSettingsPanel() {
                     label = "Cadence",
                     value = Settings.constantCadenceTarget.toString(),
                     defaultValue = "180",
-                    maxIntegerValue = 300,
+                    minIntegerValue = MIN_TARGET_CADENCE,
+                    maxIntegerValue = MAX_TARGET_CADENCE,
                     isDecimal = false,
                     onValueChange = { input ->
                         input.toIntOrNull()?.let { Settings.constantCadenceTarget = it }
