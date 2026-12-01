@@ -13,10 +13,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -53,6 +56,8 @@ fun WorkoutItem(
     var expanded by rememberSaveable { mutableStateOf(false) }
     var workoutName by remember(workoutData.id) { mutableStateOf(workoutData.workoutName) }
     var segments by remember(workoutData.id) { mutableStateOf(workoutData.segments) }
+    var segmentToDelete by remember(workoutData.id) { mutableStateOf<Int?>(null) }
+    var showDeleteWorkoutConfirmation by remember(workoutData.id) { mutableStateOf(false) }
     val focusManager = LocalFocusManager.current
 
     fun updateWorkout(name: String = workoutName, updatedSegments: List<WorkoutSegment> = segments) {
@@ -184,9 +189,7 @@ fun WorkoutItem(
                             if (segments.size > 1) {
                                 Surface(
                                     onClick = {
-                                        val updatedSegments = segments.toMutableList().also { it.removeAt(index) }
-                                        segments = updatedSegments
-                                        updateWorkout(updatedSegments = updatedSegments)
+                                        segmentToDelete = index
                                     },
                                     modifier = Modifier
                                         .height(48.dp)
@@ -282,7 +285,7 @@ fun WorkoutItem(
                         horizontalArrangement = Arrangement.SpaceAround,
                         modifier = Modifier.fillMaxWidth()) {
                         Surface(
-                            onClick = onDeleteWorkout,
+                            onClick = { showDeleteWorkoutConfirmation = true },
                             modifier = Modifier.height(48.dp),
                             color = MaterialTheme.colorScheme.secondary,
                             contentColor = MaterialTheme.colorScheme.onSecondary
@@ -296,6 +299,56 @@ fun WorkoutItem(
                                 Text("Delete workout",
                                     style = MaterialTheme.typography.labelLarge)
                             }
+                        }
+
+                        segmentToDelete?.let { index ->
+                            AlertDialog(
+                                onDismissRequest = { segmentToDelete = null },
+                                title = { Text("Delete segment?") },
+                                text = { Text("This segment will be permanently removed from the workout.") },
+                                confirmButton = {
+                                    Button(
+                                        onClick = {
+                                            if (index in segments.indices) {
+                                                val updatedSegments = segments.toMutableList().also { it.removeAt(index) }
+                                                segments = updatedSegments
+                                                updateWorkout(updatedSegments = updatedSegments)
+                                            }
+                                            segmentToDelete = null
+                                        }
+                                    ) {
+                                        Text("Delete")
+                                    }
+                                },
+                                dismissButton = {
+                                    TextButton(onClick = { segmentToDelete = null }) {
+                                        Text("Cancel")
+                                    }
+                                }
+                            )
+                        }
+
+                        if (showDeleteWorkoutConfirmation) {
+                            AlertDialog(
+                                onDismissRequest = { showDeleteWorkoutConfirmation = false },
+                                title = { Text("Delete workout?") },
+                                text = { Text("This workout and all its segments will be permanently deleted.") },
+                                confirmButton = {
+                                    Button(
+                                        onClick = {
+                                            showDeleteWorkoutConfirmation = false
+                                            onDeleteWorkout()
+                                        }
+                                    ) {
+                                        Text("Delete")
+                                    }
+                                },
+                                dismissButton = {
+                                    TextButton(onClick = { showDeleteWorkoutConfirmation = false }) {
+                                        Text("Cancel")
+                                    }
+                                }
+                            )
                         }
                     }
                 }
