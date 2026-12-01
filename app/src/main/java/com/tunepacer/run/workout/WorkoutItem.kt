@@ -162,7 +162,7 @@ fun WorkoutItem(
                     ) {
                         Spacer(modifier = Modifier.weight(0.5f))
                         Text(
-                            "Distance",
+                            "Distance [m]",
                             style = MaterialTheme.typography.labelLarge,
                             textAlign = TextAlign.Center,
                             modifier = Modifier.weight(1f)
