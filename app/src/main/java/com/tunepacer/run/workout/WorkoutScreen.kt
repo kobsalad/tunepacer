@@ -24,6 +24,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.tunepacer.db.AppDatabase
 import com.tunepacer.db.WorkoutEntity
+import com.tunepacer.db.isValidForStorage
 import kotlinx.coroutines.launch
 
 @Composable
@@ -38,16 +39,23 @@ fun WorkoutScreen(
     WorkoutList(
         workouts = workouts,
         onStartWorkout = onStartWorkout,
-        onUpdateWorkout = { workout -> scope.launch { workoutDao.update(workout) } },
+        onUpdateWorkout = { workout ->
+            scope.launch {
+                if (workout.isValidForStorage()) {
+                    workoutDao.update(workout)
+                }
+            }
+        },
         onDeleteWorkout = { workout -> scope.launch { workoutDao.delete(workout) } },
         onCreateWorkout = {
             scope.launch {
-                workoutDao.insert(
-                    WorkoutEntity(
-                        workoutName = "New workout",
-                        segments = listOf(WorkoutSegment(400f, 1.5f, 180))
-                    )
+                val workout = WorkoutEntity(
+                    workoutName = "New workout",
+                    segments = listOf(WorkoutSegment(400f, 1.5f, 180))
                 )
+                if (workout.isValidForStorage()) {
+                    workoutDao.insert(workout)
+                }
             }
         }
     )

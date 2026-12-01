@@ -3,6 +3,10 @@ package com.tunepacer.spotify
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
+import com.tunepacer.MAX_PLAYBACK_MULTIPLIER
+import com.tunepacer.MAX_TARGET_CADENCE
+import com.tunepacer.MIN_PLAYBACK_MULTIPLIER
+import com.tunepacer.MIN_TARGET_CADENCE
 import org.json.JSONObject
 import org.mozilla.geckoview.GeckoResult
 import org.mozilla.geckoview.GeckoRuntime
@@ -73,6 +77,9 @@ object SpotifyBrowser {
 
     // Set the playback rate of the Spotify browser, for pace mode
     fun setPlaybackRate(playbackRate: Float) {
+        if (!playbackRate.isFinite() || playbackRate !in MIN_PLAYBACK_MULTIPLIER..MAX_PLAYBACK_MULTIPLIER) {
+            return
+        }
         postMessage(JSONObject().apply {
             put("type", "SET_PLAYBACK_RATE")
             put("playbackRate", playbackRate)
@@ -81,6 +88,9 @@ object SpotifyBrowser {
 
     // Set the target BPM of the Spotify browser, for cadence mode
     fun setTargetBpm(targetBpm: Int) {
+        if (targetBpm !in MIN_TARGET_CADENCE..MAX_TARGET_CADENCE) {
+            return
+        }
         postMessage(JSONObject().apply {
             put("type", "SET_TARGET_BPM")
             put("targetBpm", targetBpm)

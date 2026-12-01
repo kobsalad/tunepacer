@@ -11,6 +11,13 @@ object Settings {
     private const val PREFS_NAME = "tunepacer_settings"
     private lateinit var prefs: SharedPreferences
 
+    private fun isValidPlaybackRate(value: Float) =
+        value.isFinite() && value in MIN_PLAYBACK_MULTIPLIER..MAX_PLAYBACK_MULTIPLIER
+
+    private fun isValidPace(value: Int) = value in MIN_PACE_SECONDS_PER_MILE..MAX_PACE_SECONDS_PER_MILE
+
+    private fun isValidCadence(value: Int) = value in MIN_TARGET_CADENCE..MAX_TARGET_CADENCE
+
     // Main free run settings
     private val _syncTypeAdaptive = mutableStateOf(true)
     var syncTypeAdaptive: Boolean
@@ -33,6 +40,7 @@ object Settings {
     var constantPaceMultiplier: Float
         get() = _constantPaceMultiplier.floatValue
         set(value) {
+            if (!isValidPlaybackRate(value)) return
             _constantPaceMultiplier.floatValue = value
             prefs.edit { putFloat("constant_pace_multiplier", value) }
         }
@@ -42,6 +50,7 @@ object Settings {
     var adaptivePaceBase: Int
         get() = _adaptivePaceBase.intValue
         set(value) {
+            if (!isValidPace(value)) return
             _adaptivePaceBase.intValue = value
             prefs.edit { putInt("adaptive_pace_base", value) }
         }
@@ -50,6 +59,7 @@ object Settings {
     var adaptivePaceFast: Int
         get() = _adaptivePaceFast.intValue
         set(value) {
+            if (!isValidPace(value)) return
             _adaptivePaceFast.intValue = value
             prefs.edit { putInt("adaptive_pace_fast", value) }
         }
@@ -59,6 +69,7 @@ object Settings {
     var constantCadenceTarget: Int
         get() = _constantCadenceTarget.intValue
         set(value) {
+            if (!isValidCadence(value)) return
             _constantCadenceTarget.intValue = value
             prefs.edit { putInt("constant_cadence_target", value) }
         }
@@ -72,9 +83,36 @@ object Settings {
         _syncTypeAdaptive.value = prefs.getBoolean("sync_type_adaptive", true)
         _syncWithCadence.value = prefs.getBoolean("sync_with_cadence", true)
 
-        _constantPaceMultiplier.floatValue = prefs.getFloat("constant_pace_multiplier", 1.5f)
-        _adaptivePaceBase.intValue = prefs.getInt("adaptive_pace_base", 540)
-        _adaptivePaceFast.intValue = prefs.getInt("adaptive_pace_fast", 360)
-        _constantCadenceTarget.intValue = prefs.getInt("constant_cadence_target", 180)
+        val storedMultiplier = prefs.getFloat("constant_pace_multiplier", 1.5f)
+        _constantPaceMultiplier.floatValue = if (isValidPlaybackRate(storedMultiplier)) {
+            storedMultiplier
+        } else {
+            prefs.edit { putFloat("constant_pace_multiplier", 1.5f) }
+            1.5f
+        }
+
+        val storedBasePace = prefs.getInt("adaptive_pace_base", 540)
+        _adaptivePaceBase.intValue = if (isValidPace(storedBasePace)) {
+            storedBasePace
+        } else {
+            prefs.edit { putInt("adaptive_pace_base", 540) }
+            540
+        }
+
+        val storedFastPace = prefs.getInt("adaptive_pace_fast", 360)
+        _adaptivePaceFast.intValue = if (isValidPace(storedFastPace)) {
+            storedFastPace
+        } else {
+            prefs.edit { putInt("adaptive_pace_fast", 360) }
+            360
+        }
+
+        val storedCadence = prefs.getInt("constant_cadence_target", 180)
+        _constantCadenceTarget.intValue = if (isValidCadence(storedCadence)) {
+            storedCadence
+        } else {
+            prefs.edit { putInt("constant_cadence_target", 180) }
+            180
+        }
     }
 }

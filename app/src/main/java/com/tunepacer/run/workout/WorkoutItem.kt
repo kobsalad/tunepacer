@@ -13,10 +13,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -30,7 +33,16 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import com.tunepacer.MAX_PLAYBACK_MULTIPLIER
+import com.tunepacer.MAX_TARGET_CADENCE
+import com.tunepacer.MAX_WORKOUT_NAME_LENGTH
+import com.tunepacer.MAX_WORKOUT_SEGMENT_DISTANCE_METERS
+import com.tunepacer.MAX_WORKOUT_SEGMENTS
+import com.tunepacer.MIN_PLAYBACK_MULTIPLIER
+import com.tunepacer.MIN_TARGET_CADENCE
+import com.tunepacer.MIN_WORKOUT_SEGMENT_DISTANCE_METERS
 import com.tunepacer.db.WorkoutEntity
+import com.tunepacer.db.isValidForStorage
 import com.tunepacer.ui.components.NumericInput
 import com.tunepacer.ui.util.clearFocusOnTap
 
@@ -44,10 +56,19 @@ fun WorkoutItem(
     var expanded by rememberSaveable { mutableStateOf(false) }
     var workoutName by remember(workoutData.id) { mutableStateOf(workoutData.workoutName) }
     var segments by remember(workoutData.id) { mutableStateOf(workoutData.segments) }
+    var segmentToDelete by remember(workoutData.id) { mutableStateOf<Int?>(null) }
+    var showDeleteWorkoutConfirmation by remember(workoutData.id) { mutableStateOf(false) }
     val focusManager = LocalFocusManager.current
 
     fun updateWorkout(name: String = workoutName, updatedSegments: List<WorkoutSegment> = segments) {
         onUpdateWorkout(workoutData.copy(workoutName = name, segments = updatedSegments))
+    }
+
+    fun startWorkout(syncWithCadence: Boolean) {
+        val workout = workoutData.copy(workoutName = workoutName, segments = segments)
+        if (workout.isValidForStorage()) {
+            onStartWorkout(Workout(workout.workoutName, workout.segments), syncWithCadence)
+        }
     }
 
     Surface (
@@ -73,8 +94,8 @@ fun WorkoutItem(
                         OutlinedTextField(
                             value = workoutName,
                             onValueChange = {
-                                workoutName = it
-                                updateWorkout(name = it)
+                                workoutName = it.take(MAX_WORKOUT_NAME_LENGTH)
+                                updateWorkout(name = workoutName)
                             },
                             singleLine = true,
                             keyboardOptions = KeyboardOptions(
@@ -105,7 +126,7 @@ fun WorkoutItem(
                     ) {
                         Surface(
                             onClick = {
-                                onStartWorkout(Workout(workoutName, segments), false)
+                                startWorkout(syncWithCadence = false)
                             },
                             modifier = Modifier.weight(1f),
                             color = MaterialTheme.colorScheme.primary,
@@ -120,7 +141,7 @@ fun WorkoutItem(
                         }
                         Surface(
                             onClick = {
-                                onStartWorkout(Workout(workoutName, segments), true)
+                                startWorkout(syncWithCadence = true)
                             },
                             modifier = Modifier.weight(1f),
                             color = MaterialTheme.colorScheme.primary,
@@ -141,7 +162,7 @@ fun WorkoutItem(
                     ) {
                         Spacer(modifier = Modifier.weight(0.5f))
                         Text(
-                            "Distance",
+                            "Distance [m]",
                             style = MaterialTheme.typography.labelLarge,
                             textAlign = TextAlign.Center,
                             modifier = Modifier.weight(1f)
@@ -168,9 +189,7 @@ fun WorkoutItem(
                             if (segments.size > 1) {
                                 Surface(
                                     onClick = {
-                                        val updatedSegments = segments.toMutableList().also { it.removeAt(index) }
-                                        segments = updatedSegments
-                                        updateWorkout(updatedSegments = updatedSegments)
+                                        segmentToDelete = index
                                     },
                                     modifier = Modifier
                                         .height(48.dp)
@@ -193,6 +212,9 @@ fun WorkoutItem(
                                 value = segment.distance.toString(),
                                 defaultValue = "400",
                                 isDecimal = true,
+                                quantityLabel = "Distance",
+                                minValue = MIN_WORKOUT_SEGMENT_DISTANCE_METERS,
+                                maxValue = MAX_WORKOUT_SEGMENT_DISTANCE_METERS,
                                 modifier = Modifier.weight(1f),
                                 onValueChange = { value ->
                                     val updatedSegments = segments.toMutableList().also {
@@ -207,7 +229,9 @@ fun WorkoutItem(
                                 value = segment.multiplier.toString(),
                                 defaultValue = "1.5",
                                 isDecimal = true,
-                                maxValue = 4f,
+                                quantityLabel = "Multiplier",
+                                minValue = MIN_PLAYBACK_MULTIPLIER,
+                                maxValue = MAX_PLAYBACK_MULTIPLIER,
                                 modifier = Modifier.weight(1f),
                                 onValueChange = { value ->
                                     val updatedSegments = segments.toMutableList().also {
@@ -221,7 +245,9 @@ fun WorkoutItem(
                                 label = null,
                                 value = segment.cadence.toString(),
                                 defaultValue = "180",
-                                maxIntegerValue = 300,
+                                quantityLabel = "Cadence",
+                                minIntegerValue = MIN_TARGET_CADENCE,
+                                maxIntegerValue = MAX_TARGET_CADENCE,
                                 modifier = Modifier.weight(1f),
                                 onValueChange = { value ->
                                     val updatedSegments = segments.toMutableList().also {
@@ -233,23 +259,27 @@ fun WorkoutItem(
                             )
                         }
                     }
-                    Row(modifier = Modifier.fillMaxWidth()) {
-                        Surface(
-                            onClick = {
-                                val updatedSegments = segments + WorkoutSegment(400f, 1.5f, 180)
-                                segments = updatedSegments
-                                updateWorkout(updatedSegments = updatedSegments)
-                            },
-                            modifier = Modifier.height(48.dp),
-                            color = MaterialTheme.colorScheme.tertiary,
-                            contentColor = MaterialTheme.colorScheme.onTertiary
-                        ) {
-                            Box(
-                                contentAlignment = Alignment.Center,
-                                modifier = Modifier.fillMaxSize()
+                    if (segments.size < MAX_WORKOUT_SEGMENTS) {
+                        Row(modifier = Modifier.fillMaxWidth()) {
+                            Surface(
+                                onClick = {
+                                    val updatedSegments = segments + WorkoutSegment(400f, 1.5f, 180)
+                                    segments = updatedSegments
+                                    updateWorkout(updatedSegments = updatedSegments)
+                                },
+                                modifier = Modifier.height(48.dp),
+                                color = MaterialTheme.colorScheme.tertiary,
+                                contentColor = MaterialTheme.colorScheme.onTertiary
                             ) {
-                                Text("New segment",
-                                    style = MaterialTheme.typography.labelLarge)
+                                Box(
+                                    contentAlignment = Alignment.Center,
+                                    modifier = Modifier.fillMaxSize()
+                                ) {
+                                    Text(
+                                        "New segment",
+                                        style = MaterialTheme.typography.labelLarge
+                                    )
+                                }
                             }
                         }
                     }
@@ -258,7 +288,7 @@ fun WorkoutItem(
                         horizontalArrangement = Arrangement.SpaceAround,
                         modifier = Modifier.fillMaxWidth()) {
                         Surface(
-                            onClick = onDeleteWorkout,
+                            onClick = { showDeleteWorkoutConfirmation = true },
                             modifier = Modifier.height(48.dp),
                             color = MaterialTheme.colorScheme.secondary,
                             contentColor = MaterialTheme.colorScheme.onSecondary
@@ -272,6 +302,56 @@ fun WorkoutItem(
                                 Text("Delete workout",
                                     style = MaterialTheme.typography.labelLarge)
                             }
+                        }
+
+                        segmentToDelete?.let { index ->
+                            AlertDialog(
+                                onDismissRequest = { segmentToDelete = null },
+                                title = { Text("Delete segment?") },
+                                text = { Text("This segment will be permanently removed from the workout.") },
+                                confirmButton = {
+                                    Button(
+                                        onClick = {
+                                            if (index in segments.indices) {
+                                                val updatedSegments = segments.toMutableList().also { it.removeAt(index) }
+                                                segments = updatedSegments
+                                                updateWorkout(updatedSegments = updatedSegments)
+                                            }
+                                            segmentToDelete = null
+                                        }
+                                    ) {
+                                        Text("Delete")
+                                    }
+                                },
+                                dismissButton = {
+                                    TextButton(onClick = { segmentToDelete = null }) {
+                                        Text("Cancel")
+                                    }
+                                }
+                            )
+                        }
+
+                        if (showDeleteWorkoutConfirmation) {
+                            AlertDialog(
+                                onDismissRequest = { showDeleteWorkoutConfirmation = false },
+                                title = { Text("Delete workout?") },
+                                text = { Text("This workout and all its segments will be permanently deleted.") },
+                                confirmButton = {
+                                    Button(
+                                        onClick = {
+                                            showDeleteWorkoutConfirmation = false
+                                            onDeleteWorkout()
+                                        }
+                                    ) {
+                                        Text("Delete")
+                                    }
+                                },
+                                dismissButton = {
+                                    TextButton(onClick = { showDeleteWorkoutConfirmation = false }) {
+                                        Text("Cancel")
+                                    }
+                                }
+                            )
                         }
                     }
                 }
