@@ -1,5 +1,6 @@
 package com.tunepacer.run.workout
 
+import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -28,6 +29,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -55,10 +58,14 @@ fun WorkoutItem(
 ) {
     var expanded by rememberSaveable { mutableStateOf(false) }
     var workoutName by remember(workoutData.id) { mutableStateOf(workoutData.workoutName) }
+    // Name before the current edit, restored if the user leaves the name blank
+    var nameBeforeEdit by remember(workoutData.id) { mutableStateOf(workoutData.workoutName) }
+    var isNameFocused by remember { mutableStateOf(false) }
     var segments by remember(workoutData.id) { mutableStateOf(workoutData.segments) }
     var segmentToDelete by remember(workoutData.id) { mutableStateOf<Int?>(null) }
     var showDeleteWorkoutConfirmation by remember(workoutData.id) { mutableStateOf(false) }
     val focusManager = LocalFocusManager.current
+    val context = LocalContext.current
 
     fun updateWorkout(
         name: String = workoutName,
@@ -68,6 +75,14 @@ fun WorkoutItem(
     }
 
     fun startWorkout(syncWithCadence: Boolean) {
+        if (workoutName.isBlank()) {
+            Toast.makeText(
+                context,
+                "Workout name cannot be blank",
+                Toast.LENGTH_SHORT
+            ).show()
+            return
+        }
         val workout = workoutData.copy(workoutName = workoutName, segments = segments)
         if (workout.isValidForStorage()) {
             onStartWorkout(Workout(workout.workoutName, workout.segments), syncWithCadence)
@@ -98,8 +113,12 @@ fun WorkoutItem(
                             value = workoutName,
                             onValueChange = {
                                 workoutName = it.take(MAX_WORKOUT_NAME_LENGTH)
-                                updateWorkout(name = workoutName)
+                                // Keep the previous name stored while the field is blank
+                                updateWorkout(
+                                    name = if (workoutName.isBlank()) nameBeforeEdit else workoutName
+                                )
                             },
+                            isError = workoutName.isBlank(),
                             singleLine = true,
                             keyboardOptions = KeyboardOptions(
                                 keyboardType = KeyboardType.Text,
@@ -108,10 +127,32 @@ fun WorkoutItem(
                             keyboardActions = KeyboardActions(
                                 onDone = { focusManager.clearFocus() }
                             ),
-                            modifier = Modifier.width(160.dp)
+                            modifier = Modifier
+                                .width(160.dp)
+                                .onFocusChanged { focusState ->
+                                    val wasFocused = isNameFocused
+                                    isNameFocused = focusState.isFocused
+                                    if (!wasFocused && focusState.isFocused) {
+                                        nameBeforeEdit = workoutName
+                                    }
+                                    if (wasFocused && !focusState.isFocused) {
+                                        if (workoutName.isBlank()) {
+                                            workoutName = nameBeforeEdit
+                                            updateWorkout(name = workoutName)
+                                            Toast.makeText(
+                                                context,
+                                                "Workout name cannot be blank",
+                                                Toast.LENGTH_SHORT
+                                            ).show()
+                                        } else {
+                                            workoutName = workoutName.trim()
+                                            updateWorkout(name = workoutName)
+                                        }
+                                    }
+                                }
                         )
                     } else {
-                        Text(workoutName)
+                        Text(workoutName.ifBlank { nameBeforeEdit })
                     }
                     Text(if (expanded) "▼" else "◀")
                 }

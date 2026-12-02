@@ -24,6 +24,7 @@ import androidx.compose.ui.unit.dp
 import com.tunepacer.db.AppDatabase
 import com.tunepacer.db.WorkoutEntity
 import com.tunepacer.db.isValidForStorage
+import com.tunepacer.ui.util.LocalSnackbarHostState
 import kotlinx.coroutines.launch
 
 @Composable
@@ -34,6 +35,7 @@ fun WorkoutScreen(
     val workoutDao = remember(context) { AppDatabase.getInstance(context).workoutDao() }
     val scope = rememberCoroutineScope()
     val workouts by workoutDao.observeAll().collectAsState(initial = emptyList())
+    val snackbarHostState = LocalSnackbarHostState.current
 
     WorkoutList(
         workouts = workouts,
@@ -45,7 +47,11 @@ fun WorkoutScreen(
                 }
             }
         },
-        onDeleteWorkout = { workout -> scope.launch { workoutDao.delete(workout) } },
+        onDeleteWorkout = { workout -> scope.launch {
+            workoutDao.delete(workout)
+            scope.launch { snackbarHostState.showSnackbar("Workout deleted") }
+            }
+        },
         onCreateWorkout = {
             scope.launch {
                 val workout = WorkoutEntity(
@@ -54,6 +60,7 @@ fun WorkoutScreen(
                 )
                 if (workout.isValidForStorage()) {
                     workoutDao.insert(workout)
+                    scope.launch { snackbarHostState.showSnackbar("Workout created") }
                 }
             }
         }

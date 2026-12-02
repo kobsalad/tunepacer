@@ -12,13 +12,19 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -59,6 +65,7 @@ fun WorkoutStatsScreen(
     val steps by Pedometer.steps.collectAsState()
     val totalDistance = currentWorkout.segments.sumOf { it.distance.toDouble() }.toFloat()
     val currentSegmentIndex = activeWorkoutSegmentIndex(currentWorkout.segments, distance)
+    var showEndWorkoutConfirmation by rememberSaveable { mutableStateOf(false) }
 
     currentWorkout.segments.getOrNull(currentSegmentIndex)?.let { activeSegment ->
         RunPlaybackSync(
@@ -188,7 +195,7 @@ fun WorkoutStatsScreen(
         Row(modifier = Modifier.fillMaxWidth()) {
             Spacer(modifier = Modifier.weight(1f))
             Surface(
-                onClick = onEndRun,
+                onClick = { showEndWorkoutConfirmation = true },
                 color = MaterialTheme.colorScheme.primary,
                 contentColor = MaterialTheme.colorScheme.onPrimary,
                 modifier = Modifier
@@ -203,6 +210,29 @@ fun WorkoutStatsScreen(
                 }
             }
             Spacer(modifier = Modifier.weight(1f))
+        }
+
+        if (showEndWorkoutConfirmation) {
+            AlertDialog(
+                onDismissRequest = { showEndWorkoutConfirmation = false },
+                title = { Text("End workout?") },
+                text = { Text("This will stop your workout before all segments are finished.") },
+                confirmButton = {
+                    Button(
+                        onClick = {
+                            showEndWorkoutConfirmation = false
+                            onEndRun()
+                        }
+                    ) {
+                        Text("End workout")
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { showEndWorkoutConfirmation = false }) {
+                        Text("Cancel")
+                    }
+                }
+            )
         }
     }
 }

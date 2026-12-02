@@ -9,7 +9,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -32,6 +35,7 @@ import com.tunepacer.spotify.SpotifyScreen
 import com.tunepacer.ui.components.BottomNavBar
 import com.tunepacer.ui.components.BottomNavButton
 import com.tunepacer.ui.theme.TunePacerTheme
+import com.tunepacer.ui.util.LocalSnackbarHostState
 import com.tunepacer.ui.util.horizontalTabTransition
 import kotlinx.serialization.Serializable
 
@@ -93,94 +97,98 @@ fun App() {
     TunePacerTheme {
         val backStack = rememberNavBackStack(AppNavKey.Spotify)
         val saveableStateHolder = rememberSaveableStateHolder()
+        val snackbarHostState = remember { SnackbarHostState() }
 
-        Scaffold(
-            bottomBar = {
-                BottomNavBar {
-                    BottomNavButton(
-                        onClick = {
-                            if (!DeveloperMode.enabled.value) {
-                                runTabTapCount++
-                                if (runTabTapCount == 7) {
-                                    DeveloperMode.enable()
-                                    Toast.makeText(
-                                        context,
-                                        "You are now a developer!",
-                                        Toast.LENGTH_SHORT
-                                    ).show()
+        CompositionLocalProvider(LocalSnackbarHostState provides snackbarHostState) {
+            Scaffold(
+                snackbarHost = { SnackbarHost(snackbarHostState) },
+                bottomBar = {
+                    BottomNavBar {
+                        BottomNavButton(
+                            onClick = {
+                                if (!DeveloperMode.enabled.value) {
+                                    runTabTapCount++
+                                    if (runTabTapCount == 7) {
+                                        DeveloperMode.enable()
+                                        Toast.makeText(
+                                            context,
+                                            "You are now a developer!",
+                                            Toast.LENGTH_SHORT
+                                        ).show()
+                                    }
                                 }
-                            }
-                            backStack.clear()
-                            backStack.add(AppNavKey.Spotify)
-                            backStack.add(AppNavKey.Run)
-                        },
-                        selected = backStack.lastOrNull() == AppNavKey.Run,
-                        label = "Run"
-                    ) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_run),
-                            modifier = Modifier.size(20.dp),
-                            contentDescription = null
-                        )
-                    }
-                    BottomNavButton(
-                        onClick = {
-                            runTabTapCount = 0
-                            backStack.clear()
-                            backStack.add(AppNavKey.Spotify)
-                        },
-                        selected = backStack.lastOrNull() == AppNavKey.Spotify,
-                        label = "Spotify"
-                    ) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_spotify),
-                            modifier = Modifier.size(20.dp),
-                            contentDescription = null
-                        )
-                    }
-                    BottomNavButton(
-                        onClick = {
-                            runTabTapCount = 0
-                            backStack.clear()
-                            backStack.add(AppNavKey.Spotify)
-                            backStack.add(AppNavKey.History)
-                        },
-                        selected = backStack.lastOrNull() == AppNavKey.History,
-                        label = "History"
-                    ) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_history),
-                            modifier = Modifier.size(20.dp),
-                            contentDescription = null
-                        )
+                                backStack.clear()
+                                backStack.add(AppNavKey.Spotify)
+                                backStack.add(AppNavKey.Run)
+                            },
+                            selected = backStack.lastOrNull() == AppNavKey.Run,
+                            label = "Run"
+                        ) {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_run),
+                                modifier = Modifier.size(20.dp),
+                                contentDescription = null
+                            )
+                        }
+                        BottomNavButton(
+                            onClick = {
+                                runTabTapCount = 0
+                                backStack.clear()
+                                backStack.add(AppNavKey.Spotify)
+                            },
+                            selected = backStack.lastOrNull() == AppNavKey.Spotify,
+                            label = "Spotify"
+                        ) {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_spotify),
+                                modifier = Modifier.size(20.dp),
+                                contentDescription = null
+                            )
+                        }
+                        BottomNavButton(
+                            onClick = {
+                                runTabTapCount = 0
+                                backStack.clear()
+                                backStack.add(AppNavKey.Spotify)
+                                backStack.add(AppNavKey.History)
+                            },
+                            selected = backStack.lastOrNull() == AppNavKey.History,
+                            label = "History"
+                        ) {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_history),
+                                modifier = Modifier.size(20.dp),
+                                contentDescription = null
+                            )
+                        }
                     }
                 }
+            ) { innerPadding ->
+                NavDisplay(
+                    backStack = backStack,
+                    modifier = Modifier.padding(innerPadding),
+                    entryProvider = entryProvider {
+                        entry(AppNavKey.Run, AppNavKey.Run.toString()) {
+                            saveableStateHolder.SaveableStateProvider(AppNavKey.Run.toString()) {
+                                RunScreen()
+                            }
+                        }
+                        entry(AppNavKey.Spotify, AppNavKey.Spotify.toString()) {
+                            saveableStateHolder.SaveableStateProvider(AppNavKey.Spotify.toString()) {
+                                SpotifyScreen()
+                            }
+                        }
+                        entry(AppNavKey.History, AppNavKey.History.toString()) {
+                            saveableStateHolder.SaveableStateProvider(AppNavKey.History.toString()) {
+                                HistoryScreen()
+                            }
+                        }
+                    },
+                    transitionSpec = { horizontalTabTransition(appTabs) },
+                    popTransitionSpec = { horizontalTabTransition(appTabs) },
+                    predictivePopTransitionSpec = { horizontalTabTransition(appTabs) }
+                )
             }
-        ) { innerPadding ->
-            NavDisplay(
-                backStack = backStack,
-                modifier = Modifier.padding(innerPadding),
-                entryProvider = entryProvider {
-                    entry(AppNavKey.Run, AppNavKey.Run.toString()) {
-                        saveableStateHolder.SaveableStateProvider(AppNavKey.Run.toString()) {
-                            RunScreen()
-                        }
-                    }
-                    entry(AppNavKey.Spotify, AppNavKey.Spotify.toString()) {
-                        saveableStateHolder.SaveableStateProvider(AppNavKey.Spotify.toString()) {
-                            SpotifyScreen()
-                        }
-                    }
-                    entry(AppNavKey.History, AppNavKey.History.toString()) {
-                        saveableStateHolder.SaveableStateProvider(AppNavKey.History.toString()) {
-                            HistoryScreen()
-                        }
-                    }
-                },
-                transitionSpec = { horizontalTabTransition(appTabs) },
-                popTransitionSpec = { horizontalTabTransition(appTabs) },
-                predictivePopTransitionSpec = { horizontalTabTransition(appTabs) }
-            )
         }
     }
 }

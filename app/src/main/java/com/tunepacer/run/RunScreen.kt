@@ -22,6 +22,7 @@ import com.tunepacer.sensors.Gps
 import com.tunepacer.sensors.Pedometer
 import com.tunepacer.sensors.Run
 import com.tunepacer.spotify.SpotifyBrowser
+import com.tunepacer.ui.util.LocalSnackbarHostState
 import com.tunepacer.ui.util.horizontalTabTransition
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
@@ -45,6 +46,7 @@ fun RunScreen() {
     val saveableStateHolder = rememberSaveableStateHolder()
     val context = LocalContext.current
     val pastRunDao = remember(context) { AppDatabase.getInstance(context).pastRunDao() }
+    val snackbarHostState = LocalSnackbarHostState.current
     val coroutineScope = rememberCoroutineScope()
     var selectedWorkout by remember { mutableStateOf<Workout?>(null) }
     var workoutSyncWithCadence by remember { mutableStateOf(false) }
@@ -65,7 +67,12 @@ fun RunScreen() {
                 0
             }
         )
-        if (pastRun.isValidForStorage()) coroutineScope.launch { pastRunDao.insert(pastRun) }
+        if (pastRun.isValidForStorage()) {
+            coroutineScope.launch { pastRunDao.insert(pastRun) }
+            coroutineScope.launch {snackbarHostState.showSnackbar("Run saved to history")}
+        } else {
+            coroutineScope.launch { snackbarHostState.showSnackbar("Cannot save invalid run") }
+        }
         SpotifyBrowser.setPlaybackRate(1f)
         backStack.clear()
         backStack.add(RunNavKey.Setup)
